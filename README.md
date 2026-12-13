@@ -51,7 +51,7 @@ database_url_file = "/etc/pullgate/example.database-url"
 backup = "postgres"
 ```
 
-Set `database_url_file` to your root-owned file (mode `0600`) containing the PostgreSQL URL. Pullgate passes it through `PULLGATE_DB_URL` only for `up` and `status`. The backup uses Pullgate’s PostgreSQL backup adapter and requires `pg_dump`.
+Set `database_url_file` to a root-owned file (mode `0600`) containing a URL such as `postgres://USER:PASSWORD@HOST:5432/DB`. DBLift 5.3.0 requires a password in this URL. Percent-encode special characters in the credentials. Pullgate passes it through `PULLGATE_DB_URL` only for `up` and `status`. The backup uses Pullgate’s PostgreSQL backup adapter and requires `pg_dump`.
 
 ## Migration behavior
 
