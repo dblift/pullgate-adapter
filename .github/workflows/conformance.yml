@@ -1,0 +1,52 @@
+name: Conformance
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  conformance:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: code6x/pullgate
+          ref: 8f39f1ab086a99dda02d910c52baef84810574ca
+          path: pullgate
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+
+      - name: Install PostgreSQL 16 and DBLift
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-16 postgresql-client-16
+          echo /usr/lib/postgresql/16/bin >> "$GITHUB_PATH"
+          sudo install -d -o "$(id -un)" /opt/dblift
+          python -m venv /opt/dblift
+          /opt/dblift/bin/python -m pip install -r requirements.txt
+
+      - name: Build and verify the adapter
+        run: |
+          python build.py pullgate
+          echo '899daa7b9247a059bf9c29aebad918cdcefcc1c47d1f5bcd0207f5190a411c06  pullgate-dblift' | sha256sum --check -
+
+      - name: Verify and extract the Pullgate 0.13.0 migrate recipe
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -fsSL -o recipe.tar.gz https://github.com/code6x/pullgate/releases/download/v0.13.0/pullgate_0.13.0_recipe_migrate.tar.gz
+          echo '5c4ba8c3ba784b6388c46bc810fb796e8f0d9ef8f736878cd6cdae0338d1d78c  recipe.tar.gz' | sha256sum --check -
+          mkdir recipe
+          tar -xzf recipe.tar.gz -C recipe
+
+      - name: Run conformance and PostgreSQL tests
+        run: /opt/dblift/bin/python -I tests/run.py "$RUNNER_TEMP/recipe/conformance/suite.py"

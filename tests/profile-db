@@ -1,0 +1,52 @@
+#!/usr/bin/env python3
+"""Route database cases to PostgreSQL and pass the original stdin to the adapter."""
+
+import hashlib
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+
+
+def seed_failed(url, folder):
+    from dblift.api import DBLiftClient
+    from dblift.config import DbliftConfig
+
+    config = DbliftConfig.from_dict(
+        {
+            "database": {"type": "postgresql", "url": url},
+            "strict_mode": True,
+        },
+        resolve_secrets=False,
+    )
+    Path(folder, "V1__seed.sql").write_text("SELECT 1 / 0;\n")
+    with DBLiftClient.from_config(config, migrations_dir=Path(folder)) as client:
+        result = client.migrate(recursive=False)
+        assert not result.success
+
+
+# The upstream suite supplies a nonempty @STATE@ only for up and status.
+if os.environ.get("LAB_CASE"):
+    cluster = Path(os.environ["LAB_CLUSTER"])
+    assert (cluster / "pullgate-test-cluster").is_file()
+    case_state = Path(os.environ["LAB_CASE"])
+    database = "pgtest_" + hashlib.sha256(str(case_state).encode()).hexdigest()[:20]
+    url = f"postgresql+psycopg://postgres:lab-only@/{database}?host={cluster}"
+    if not case_state.exists():
+        subprocess.run(
+            ["createdb", "-h", str(cluster), "-U", "postgres", database],
+            stdin=subprocess.DEVNULL,
+            check=True,
+        )
+        if os.environ.get("LAB_SEED_FAILED"):
+            with tempfile.TemporaryDirectory(dir=cluster) as folder:
+                seed_failed(url, folder)
+        case_state.write_text(database)
+    if os.environ.get("LAB_OFFLINE"):
+        url = (
+            f"postgresql+psycopg://postgres:lab-only@/{database}?host={cluster}/absent"
+        )
+    os.environ["PULLGATE_DB_URL"] = url
+
+adapter = Path(__file__).resolve().parents[1] / "pullgate-dblift"
+os.execv(adapter, [adapter])

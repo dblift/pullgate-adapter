@@ -1,0 +1,6 @@
+/pullgate-dblift
+/SHA256SUMS
+/*.tar.gz
+/.venv/
+__pycache__/
+*.py[cod]

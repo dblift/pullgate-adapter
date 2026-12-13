@@ -1,0 +1,90 @@
+{
+  "settings": {},
+  "env": {
+    "LAB_CASE": "@STATE@"
+  },
+  "cases": {
+    "numeric_order": {
+      "files": {
+        "V10__ten.sql": "SELECT 10;",
+        "V2__two.sql": "SELECT 2;"
+      },
+      "order": [
+        "V2__two.sql",
+        "V10__ten.sql"
+      ]
+    },
+    "changed_applied": {
+      "old": {
+        "V1__seed.sql": "CREATE TABLE seed (id int);\n"
+      },
+      "new": {
+        "V1__seed.sql": "CREATE TABLE seed (id bigint);"
+      }
+    },
+    "up_approved": {
+      "files": {
+        "V1__seed.sql": "CREATE TABLE seed (id int);\n",
+        "V2__next.sql": "CREATE TABLE next_step (id int);\n"
+      }
+    },
+    "behind": {
+      "old": {
+        "V1__seed.sql": "CREATE TABLE seed (id int);\n"
+      },
+      "new": {
+        "V1__seed.sql": "CREATE TABLE seed (id int);\n",
+        "V2__next.sql": "CREATE TABLE next_step (id int);\n"
+      }
+    },
+    "lost_connection": {
+      "files": {
+        "V1__seed.sql": "CREATE TABLE seed (id int);\n",
+        "V2__next.sql": "SELECT pg_terminate_backend(pg_backend_pid());"
+      }
+    },
+    "tool_fails": {
+      "files": {
+        "V1__seed.sql": "CREATE TABLE seed (id int);\n"
+      },
+      "env": {
+        "LAB_OFFLINE": "1"
+      }
+    },
+    "up_down_one_file": {
+      "skip": "DBLift uses a separate optional undo file."
+    },
+    "up_down_two_files": {
+      "files": {
+        "V1__seed.sql": "CREATE TABLE seed (id int);\n",
+        "U1__seed.sql": "DROP TABLE seed;"
+      }
+    },
+    "repeatable_change": {
+      "old": {
+        "R__view.sql": "SELECT 1;"
+      },
+      "new": {
+        "R__view.sql": "SELECT 2;"
+      }
+    },
+    "code_migration": {
+      "files": {
+        "V2__seed.py": "raise RuntimeError(\"inspection executed code\")\n"
+      }
+    },
+    "missing_pair": {
+      "files": {
+        "U1__seed.sql": "DROP TABLE seed;"
+      }
+    },
+    "dirty": {
+      "files": {
+        "V1__seed.sql": "CREATE TABLE seed (id int);\n"
+      },
+      "env": {
+        "LAB_SEED_FAILED": "1"
+      }
+    }
+  }
+}
